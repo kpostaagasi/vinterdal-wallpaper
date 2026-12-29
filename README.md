@@ -1,12 +1,52 @@
 # Vinterdal live wallpaper
 
-Runs the scene engine of [hermes-vinterdal](https://github.com/realartsbro/hermes-vinterdal) (Arts Bro, MIT; commit 7f16e48) as a live macOS desktop.
+The frozen lake from [Vinterdal](https://github.com/realartsbro/hermes-vinterdal), running live on your Mac desktop, behind the icons.
 
-`./build.sh` on a Mac builds `build/Vinterdal.app`. It needs the Xcode command line tools and Python 3.
+![Night: a log house with lit windows on a frozen lake, a camp fire, lamps along the jetty, northern lights and a moon](media/night.png)
 
-- `engine/`: unmodified upstream files.
-- `make_page.py`: packs the engine into one offline page (its CSP blocks all network access).
-- `main.swift`: one click-through window per display, at desktop level behind the icons.
+The scene, the pixel art and the engine are the work of [Arts Bro](https://github.com/realartsbro). Vinterdal is their theme for Hermes Desktop. This repository only adds a small macOS app that shows the scene as a wallpaper. It is not affiliated with Arts Bro or Nous Research.
 
-It pauses when covered, locked, asleep or in Low Power Mode, and runs at half rate on battery.
-Northern lights follow the CPU load of the Mac. Fire, lamps and footprints are decorative.
+![Noon: the same lake in daylight](media/noon.png)
+
+## Install
+
+There is no ready-made download yet, so you build it yourself. You need macOS 14 or later, the Xcode command line tools (`xcode-select --install`) and Python 3.
+
+```sh
+git clone https://github.com/kpostaagasi/vinterdal-wallpaper
+cd vinterdal-wallpaper
+./build.sh
+mkdir -p ~/Applications && cp -R build/Vinterdal.app ~/Applications/
+open ~/Applications/Vinterdal.app
+```
+
+On its first start the app adds itself to your login items. You can turn that off in its menu.
+
+## What it does
+
+- The sun, the moon and the light follow your clock. Your location is guessed from the time zone.
+- The northern lights grow with the CPU load of your Mac. The fire, the lamps and the footprints are decoration here.
+- The snowflake in the menu bar has pause, weather, open at login and quit. The menu is in English or Turkish.
+- Your own wallpaper is not changed. Quit the app and it is back.
+
+## Good to know
+
+- **Load:** about 38% of one CPU core on an M4 Pro at 3024 x 1964, and under 1% while paused.
+- **Rest:** it is written to pause when the desktop is covered, the screen is locked or asleep, or Low Power Mode is on, and to run at half rate on battery. Only the manual pause has been measured so far.
+- **Privacy:** the page is offline, and its content security policy blocks network requests.
+- **Tested on** one Mac: M4 Pro, macOS 27.3, one display. Several displays are supported in the code but untested.
+- With the system's Reduce Motion setting on, the picture stands still.
+
+## Remove
+
+Turn off "Open at login" in the menu, quit, and delete `~/Applications/Vinterdal.app`.
+
+## How it is built
+
+- `engine/`: unmodified files from hermes-vinterdal, commit `7f16e48`.
+- `make_page.py`: packs them into one HTML page, with two small patches made at build time.
+- `main.swift`: one click-through window per display at desktop level, with a `WKWebView` inside.
+
+## Licence
+
+[MIT](LICENSE). The notices of the original works are in [LICENSE-vinterdal](LICENSE-vinterdal) and [LICENSE-snowdrift](LICENSE-snowdrift).

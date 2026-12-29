@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 A=build/Vinterdal.app/Contents
 rm -rf build/Vinterdal.app; mkdir -p "$A/MacOS" "$A/Resources"
-python3 make_page.py "$A/Resources/page.html"; cp LICENSE LICENSE-snowdrift "$A/Resources/"
+python3 make_page.py "$A/Resources/page.html"; cp LICENSE LICENSE-vinterdal LICENSE-snowdrift "$A/Resources/"
 cat > "$A/Info.plist" <<'P'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

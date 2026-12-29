@@ -3,6 +3,9 @@ import IOKit.ps
 import ServiceManagement
 import WebKit
 
+let turkish = Locale.preferredLanguages.first?.hasPrefix("tr") ?? false
+func say(_ en: String, _ tr: String) -> String { turkish ? tr : en }
+
 final class Scene: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
   let window: NSWindow, web: WKWebView, html: String, changed: () -> Void
   var up = false
@@ -38,7 +41,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
   var scenes: [Scene] = [], away = false, ticks: (Double, Double) = (0, 0), rebuild: DispatchWorkItem?
   let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength), store = UserDefaults.standard
   let html = try! String(contentsOf: Bundle.main.url(forResource: "page", withExtension: "html")!, encoding: .utf8)
-  let skies = [("Otomatik", ""), ("Açık", "clear"), ("Toz kar", "powder"), ("İri, yavaş taneler", "flakes"), ("Sürekli kar", "steady"), ("Tipi", "flurry")]
+  let skies = [(say("Automatic", "Otomatik"), ""), (say("Clear", "Açık"), "clear"), (say("Powder", "Toz kar"), "powder"), (say("Big slow flakes", "İri, yavaş taneler"), "flakes"), (say("Steady snow", "Sürekli kar"), "steady"), (say("Flurry", "Tipi"), "flurry")]
 
   func applicationDidFinishLaunching(_ n: Notification) {
     item.button?.image = NSImage(systemSymbolName: "snowflake", accessibilityDescription: "Vinterdal")
@@ -81,12 +84,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
   func menuNeedsUpdate(_ m: NSMenu) {
     m.removeAllItems()
     func add(_ to: NSMenu, _ t: String, _ a: Selector, _ on: Bool = false) -> NSMenuItem { let i = NSMenuItem(title: t, action: a, keyEquivalent: ""); i.target = self; i.state = on ? .on : .off; to.addItem(i); return i }
-    _ = add(m, "Duraklat", #selector(pause), store.bool(forKey: "paused"))
+    _ = add(m, say("Pause", "Duraklat"), #selector(pause), store.bool(forKey: "paused"))
     let sub = NSMenu(), now = store.string(forKey: "weather") ?? ""
     for (t, k) in skies { add(sub, t, #selector(weather(_:)), k == now).representedObject = k }
-    let w = NSMenuItem(title: "Hava", action: nil, keyEquivalent: ""); w.submenu = sub; m.addItem(w)
-    _ = add(m, "Girişte aç", #selector(login), SMAppService.mainApp.status == .enabled)
-    m.addItem(.separator()); _ = add(m, "Çık", #selector(quit))
+    let w = NSMenuItem(title: say("Weather", "Hava"), action: nil, keyEquivalent: ""); w.submenu = sub; m.addItem(w)
+    _ = add(m, say("Open at login", "Girişte aç"), #selector(login), SMAppService.mainApp.status == .enabled)
+    m.addItem(.separator()); _ = add(m, say("Quit", "Çık"), #selector(quit))
   }
   @objc func pause() { store.set(!store.bool(forKey: "paused"), forKey: "paused"); apply() }
   @objc func weather(_ i: NSMenuItem) { store.set(i.representedObject as? String ?? "", forKey: "weather"); sendWeather() }
