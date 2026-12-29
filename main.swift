@@ -38,7 +38,7 @@ final class Scene: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
 }
 
 final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
-  var scenes: [Scene] = [], away = false, ticks: (Double, Double) = (0, 0), rebuild: DispatchWorkItem?
+  var scenes: [Scene] = [], away = false, wasOnBattery = false, ticks: (Double, Double) = (0, 0), rebuild: DispatchWorkItem?
   let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength), store = UserDefaults.standard
   let html = try! String(contentsOf: Bundle.main.url(forResource: "page", withExtension: "html")!, encoding: .utf8)
   let skies = [(say("Automatic", "Otomatik"), ""), (say("Clear", "Açık"), "clear"), (say("Powder", "Toz kar"), "powder"), (say("Big slow flakes", "İri, yavaş taneler"), "flakes"), (say("Steady snow", "Sürekli kar"), "steady"), (say("Flurry", "Tipi"), "flurry")]
@@ -56,7 +56,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     dc.addObserver(self, selector: #selector(leave), name: .init("com.apple.screenIsLocked"), object: nil)
     dc.addObserver(self, selector: #selector(comeBack), name: .init("com.apple.screenIsUnlocked"), object: nil)
     build()
-    Timer.scheduledTimer(withTimeInterval: 6, repeats: true) { [weak self] _ in self?.beat() }
+    let beat = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in self?.beat() }; beat.tolerance = 3
   }
   func build() { scenes.forEach { $0.close() }; scenes = NSScreen.screens.map { Scene(screen: $0, html: html) { [weak self] in self?.apply(); self?.sendWeather() } } }
   @objc func screens() {   // several notices come at once, and some change nothing
@@ -68,10 +68,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
   @objc func powerChanged() { DispatchQueue.main.async { self.apply() } }
   var onBattery: Bool { IOPSGetProvidingPowerSourceType(IOPSCopyPowerSourcesInfo().takeRetainedValue()).takeUnretainedValue() as String == kIOPSBatteryPowerValue }
   @objc func apply() {
-    let rest = away || store.bool(forKey: "paused") || ProcessInfo.processInfo.isLowPowerModeEnabled
+    let rest = away || store.bool(forKey: "paused") || (store.bool(forKey: "pauseOnBattery") && onBattery) || ProcessInfo.processInfo.isLowPowerModeEnabled
     for s in scenes { s.js("live.hold(\(rest || !s.window.occlusionState.contains(.visible)))") }
   }
   func beat() {
+    if store.bool(forKey: "pauseOnBattery"), onBattery != wasOnBattery { wasOnBattery = onBattery; apply() }
     var info = host_cpu_load_info(), count = mach_msg_type_number_t(MemoryLayout<host_cpu_load_info>.size / MemoryLayout<integer_t>.size)
     let ok = withUnsafeMutablePointer(to: &info) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO, $0, &count) } }
     guard ok == KERN_SUCCESS else { return }
@@ -85,6 +86,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     m.removeAllItems()
     func add(_ to: NSMenu, _ t: String, _ a: Selector, _ on: Bool = false) -> NSMenuItem { let i = NSMenuItem(title: t, action: a, keyEquivalent: ""); i.target = self; i.state = on ? .on : .off; to.addItem(i); return i }
     _ = add(m, say("Pause", "Duraklat"), #selector(pause), store.bool(forKey: "paused"))
+    _ = add(m, say("Pause on battery", "Pilde duraklat"), #selector(pauseOnBattery), store.bool(forKey: "pauseOnBattery"))
     let sub = NSMenu(), now = store.string(forKey: "weather") ?? ""
     for (t, k) in skies { add(sub, t, #selector(weather(_:)), k == now).representedObject = k }
     let w = NSMenuItem(title: say("Weather", "Hava"), action: nil, keyEquivalent: ""); w.submenu = sub; m.addItem(w)
@@ -92,6 +94,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     m.addItem(.separator()); _ = add(m, say("Quit", "Çık"), #selector(quit))
   }
   @objc func pause() { store.set(!store.bool(forKey: "paused"), forKey: "paused"); apply() }
+  @objc func pauseOnBattery() { store.set(!store.bool(forKey: "pauseOnBattery"), forKey: "pauseOnBattery"); apply() }
   @objc func weather(_ i: NSMenuItem) { store.set(i.representedObject as? String ?? "", forKey: "weather"); sendWeather() }
   @objc func login() { let s = SMAppService.mainApp; do { if s.status == .enabled { try s.unregister() } else { try s.register() } } catch { NSLog("login item: %@", "\(error)") } }
   @objc func quit() { NSApp.terminate(nil) }

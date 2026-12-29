@@ -26,13 +26,14 @@ On its first start the app adds itself to your login items. You can turn that of
 
 - The sun, the moon and the light follow your clock. Your location is guessed from the time zone.
 - The northern lights grow with the CPU load of your Mac. The fire, the lamps and the footprints are decoration here.
-- The snowflake in the menu bar has pause, weather, open at login and quit. The menu is in English or Turkish.
+- The snowflake in the menu bar has pause, pause on battery, weather, open at login and quit. The menu is in English or Turkish.
 - Your own wallpaper is not changed. Quit the app and it is back.
 
 ## Good to know
 
-- **Load:** about 38% of one CPU core on an M4 Pro at 3024 x 1964, and under 1% while paused.
-- **Rest:** it is written to pause when the desktop is covered, the screen is locked or asleep, or Low Power Mode is on, and to run at half rate on battery. Only the manual pause has been measured so far.
+- **Load:** 17 to 20% of one CPU core and about 4% of the GPU on an M4 Pro at 3024 x 1964, not counting the system's own window compositing. The first version took 36% and 12%. `tools/measure.swift` is the script behind these numbers.
+- **Picture rate:** 15 a second, half of that on battery. For a still picture on battery, turn on "Pause on battery" in the menu.
+- **Rest:** it is written to pause when the desktop is covered, the screen is locked or asleep, or Low Power Mode is on, and to slow down on battery. The manual pause and the locked screen have been checked; the others have not.
 - **Privacy:** the page is offline, and its content security policy blocks network requests.
 - **Tested on** one Mac: M4 Pro, macOS 27.3, one display. Several displays are supported in the code but untested.
 - With the system's Reduce Motion setting on, the picture stands still.
@@ -44,8 +45,9 @@ Turn off "Open at login" in the menu, quit, and delete `~/Applications/Vinterdal
 ## How it is built
 
 - `engine/`: unmodified files from hermes-vinterdal, commit `7f16e48`.
-- `make_page.py`: packs them into one HTML page, with two small patches made at build time.
+- `make_page.py`: packs them into one HTML page, with a few small patches made at build time. The main one keeps the canvas at the size of the pixel grid, about 600 x 400, and leaves the enlarging to the system.
 - `main.swift`: one click-through window per display at desktop level, with a `WKWebView` inside.
+- `tools/measure.swift`: CPU, energy, GPU time and wake-ups of the running app.
 
 ## Licence
 
